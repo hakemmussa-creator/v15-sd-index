@@ -14,6 +14,7 @@ publish/request.json:
    "patch": [{"file": "index.html", "old": "...", "new": "..."}],  # plain-text code fix; old must match exactly once
    "sd_data": {"enc": {s,i,n,c}, "updated": "22 Oct 2026"},   # full SD index rows (from the Google Sheet)
    "sd_sheet": true,                          # read the SD Index Google Sheet directly (preferred, keeps requests small)
+   "dm_source": {"id": "<sheet id>", "log": "Updates log"},   # re-point the DM inspections panel (stored encrypted)
    "updated": "22 Oct 2026"}                  # optional label for the index 'Updated' line
 Missing keys = nothing to do for that part.
 sd_sheet: the sheet id is stored encrypted (SD page password) in publish/sd_sheet.json; the sheet is link-readable,
@@ -175,6 +176,13 @@ def main():
             sys.exit("patch: old text found %d times in %s" % (n, p["file"]))
         open(f, "w", encoding="utf-8").write(t.replace(p["old"], p["new"]))
         print("patched", p["file"])
+
+    if req.get("dm_source"):  # {"id": "<sheet id>", "log": "Updates log"} - re-point the DM panel (stored encrypted)
+        ds = req["dm_source"]
+        if not re.fullmatch(r"[A-Za-z0-9_-]{20,80}", ds.get("id", "")):
+            sys.exit("dm_source: bad sheet id")
+        run(["tools/set_dm_source.py", "index.html", ds["id"], ds.get("log") or "Updates log"], {"PAGE_PASSWORD": sdpw})
+        result["dm_source"] = "set"
 
     if req.get("sub_add"):
         result["sub_add"] = len(req["sub_add"])
