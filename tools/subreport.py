@@ -222,7 +222,9 @@ def attachment(n, t, raw, ss, aw, lab):
         if slab and len(secs) > 1:
             out.append(Paragraph(slab, sl))
         nb = len(blocks)
-        cw = [14, item_w] + sub_w * nb
+        few = nb <= 2 < nbmax  # e.g. the document submittals (DS) section under a full grid
+        iw = item_w + 2 * bw if few else item_w
+        cw = [14, iw] + sub_w * nb
         r0 = [Paragraph("No.", hc), Paragraph(str(cell(hdr, 1)) or "ITEM", hc)]
         r1 = ["", ""]
         st = [("FONT", (0, 0), (-1, -1), "Helvetica", 6), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
@@ -259,7 +261,7 @@ def attachment(n, t, raw, ss, aw, lab):
                     continue
                 stt = str(cell(r, k + 2)).strip()
                 kk = cls(stt)
-                code = "U" if kk == "ur" else (stt[:1] if kk else stt[:6])
+                code = "U" if kk == "ur" else (stt[:1] if kk or re.match(r"^E\s*[–-]", stt) else stt[:6])
                 d = pdate(cell(r, k + 3))
                 line += [ref, str(cell(r, k + 1)).replace("Rev.", "R"), code, d.strftime("%d-%b-%y") if d else ""]
                 st += [("FONT", (c0, ri), (c0, ri), "Helvetica-Bold", rf), ("FONT", (c0 + 3, ri), (c0 + 3, ri), "Helvetica", rf),
@@ -277,7 +279,7 @@ def attachment(n, t, raw, ss, aw, lab):
     nn = t["n"]
     out.append(Paragraph("<b>Summary:</b> A/B approved %d &nbsp;·&nbsp; C/D/F resubmit %d &nbsp;·&nbsp; under review %d "
                          "&nbsp;·&nbsp; not submitted %d &nbsp;&nbsp;|&nbsp;&nbsp; ST. = consultant code (A approved, B approved "
-                         "as noted, C not approved, D incomplete, F approved with comments – resubmit, U under review). "
+                         "as noted, C not approved, D incomplete, E information record – not counted, F approved with comments – resubmit, U under review). "
                          "Date = submission date of the latest revision (blank where Unifier keeps none)."
                          % (nn["ok"], nn["re"], nn["ur"], nn["ns"]), ss["note"]))
     return out
