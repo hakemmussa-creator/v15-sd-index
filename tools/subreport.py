@@ -230,7 +230,7 @@ def attachment(n, t, raw, ss, aw, lab):
               ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#808080")),
               ("BACKGROUND", (0, 0), (-1, 0), NAVY), ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
               ("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 6), ("BACKGROUND", (0, 1), (-1, 1), LIGHT),
-              ("FONT", (0, 1), (-1, 1), "Helvetica-Bold", 5.6), ("SPAN", (0, 0), (0, 1)), ("SPAN", (1, 0), (1, 1)), ("BACKGROUND", (0, 1), (1, 1), NAVY),
+              ("FONT", (0, 1), (-1, 1), "Helvetica-Bold", 4.2 if nbmax >= 9 else 5.6), ("SPAN", (0, 0), (0, 1)), ("SPAN", (1, 0), (1, 1)), ("BACKGROUND", (0, 1), (1, 1), NAVY),
               ("TOPPADDING", (0, 0), (-1, -1), 1.6), ("BOTTOMPADDING", (0, 0), (-1, -1), 1.6),
               ("LEFTPADDING", (0, 0), (-1, -1), 1.6), ("RIGHTPADDING", (0, 0), (-1, -1), 1.6)]
         for j, k in enumerate(blocks):
