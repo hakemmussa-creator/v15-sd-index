@@ -366,7 +366,7 @@ def build(data, out):
     # status matrix
     p1.append(P("2. Status by location (approved / tracked; colour = most critical open status)", ss["h1"]))
     locs = [l for l in LOC_ORDER if any(e["loc"] == l for t in T for e in t["e"])]
-    mrow = [[P("Package", ss["sh"])] + [P(l, ss["shc"]) for l in locs]]
+    mrow = [[P("Package", ss["sh"])] + [P(l.replace("Changing Rm", "Chang. Rm"), ss["shc"]) for l in locs]]
     mst = base_ts + [("ALIGN", (1, 1), (-1, -1), "CENTER")]
     for r, t in enumerate(T, 1):
         line = [P("<b>%s</b>" % t["pkg"], ss["s"])]
@@ -383,7 +383,7 @@ def build(data, out):
                     ("TEXTCOLOR", (c, r), (c, r), colors.HexColor(C[worst][1])),
                     ("FONT", (c, r), (c, r), "Helvetica-Bold", 7.5)]
         mrow.append(line)
-    mw = 120
+    mw = 104
     mt = Table(mrow, colWidths=[mw] + [(fw - mw) / len(locs)] * len(locs))
     mt.setStyle(TableStyle(mst))
     p1.append(mt)
@@ -431,6 +431,12 @@ def build(data, out):
 
     # ---------- page 2 ----------
     p2 = []
+    # page 2 lists every open item: compact one-line rows so the page is not shrunk to an unreadable size
+    c2 = ParagraphStyle("c2", fontName="Helvetica", fontSize=6.4, leading=7.4)
+    c2h = ParagraphStyle("c2h", fontName="Helvetica-Bold", fontSize=6.4, leading=7.4, textColor=colors.white)
+    ts2 = base_ts + [("FONT", (0, 1), (-1, -1), "Helvetica", 6.4), ("TOPPADDING", (0, 0), (-1, -1), 0.9),
+                     ("BOTTOMPADDING", (0, 0), (-1, -1), 1.2), ("LEFTPADDING", (0, 0), (-1, -1), 2), ("RIGHTPADDING", (0, 0), (-1, -1), 2)]
+    s2 = {"C": "C – Not Approved", "D": "D – Incomplete", "F": "F – Resubmit"}
 
     def group(k):
         out = []
@@ -449,15 +455,15 @@ def build(data, out):
             p2.append(P("None.", ss["b"]))
             return
         hh = ["Package", "Item", "Location", "Ref.", "Rev.", "Status", "Last sub."]
-        tr = [[P(x, ss["sh"]) for x in hh]]
+        tr = [[P(x, c2h) for x in hh]]
         for pkg, item, loc, ref, rev, stt, d in rows:
             dd = d.strftime("%d-%b-%y") if d else "n/a"
-            tr.append([P(pkg, ss["s"]), P(item, ss["s"]), P(loc, ss["s"]), P("<b>%s</b>" % ref, ss["s"]), rev,
-                       P(stt, ss["s"]), dd])
-        cw2 = [84, 0, 70, 60, 32, 86, 44]
+            tr.append([P(pkg, c2), P(item, c2), P(loc, c2), P("<b>%s</b>" % ref, c2), rev,
+                       P(s2.get(stt[:1], stt) if k == "re" else stt, c2), dd])
+        cw2 = [68, 0, 62, 48, 26, 60, 36]
         cw2[1] = fw - sum(cw2)
         tb = Table(tr, colWidths=cw2, repeatRows=1)
-        tb.setStyle(TableStyle(base_ts + [("BACKGROUND", (5, 1), (5, -1), colors.HexColor(C[k][0])),
+        tb.setStyle(TableStyle(ts2 + [("BACKGROUND", (5, 1), (5, -1), colors.HexColor(C[k][0])),
                                           ("ALIGN", (4, 1), (4, -1), "CENTER"), ("ALIGN", (6, 1), (6, -1), "CENTER")]))
         p2.append(tb)
 
@@ -474,13 +480,13 @@ def build(data, out):
         for item, ls in g.items():
             ns_rows.append((t["pkg"], item, ls))
     if ns_rows:
-        tr = [[P(x, ss["sh"]) for x in ("Package", "Item", "Locations not submitted", "No.")]]
+        tr = [[P(x, c2h) for x in ("Package", "Item", "Locations not submitted", "No.")]]
         for pkg, item, ls in ns_rows:
-            tr.append([P(pkg, ss["s"]), P(item, ss["s"]), P(", ".join(ls), ss["s"]), str(len(ls))])
-        cw3 = [80, 190, 0, 26]
+            tr.append([P(pkg, c2), P(item, c2), P(", ".join(ls), c2), str(len(ls))])
+        cw3 = [68, 232, 0, 22]
         cw3[2] = fw - sum(cw3)
         tb = Table(tr, colWidths=cw3, repeatRows=1)
-        tb.setStyle(TableStyle(base_ts + [("ALIGN", (3, 1), (3, -1), "CENTER")]))
+        tb.setStyle(TableStyle(ts2 + [("ALIGN", (3, 1), (3, -1), "CENTER")]))
         p2.append(tb)
     else:
         p2.append(P("None.", ss["b"]))
