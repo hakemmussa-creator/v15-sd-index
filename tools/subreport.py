@@ -35,8 +35,8 @@ C = {"ok": ("#C6EFCE", "#006100"), "re": ("#FFC7CE", "#9C0006"),
      "ur": ("#FFEB9C", "#9C5700"), "ns": ("#E7E6E6", "#595959"), "na": ("#FFFFFF", "#A6A6A6")}
 LBL = {"ok": "Approved (A/B)", "re": "Resubmit (C/D/F)", "ur": "Under review", "ns": "Not submitted"}
 NS, NA, NIR = "NOT SUBMITTED", "N/A", "NOT IN REGISTER"
-LOC_ORDER = ["MAS", "DS", "4BR T01", "4BR T02", "5BR T03", "5BR T04", "Hall", "Changing Rm", "Gym"]
-VILLA = {"PQN", "MAS", "DS", "4BR T01", "4BR T02", "5BR T03", "5BR T04"}
+LOC_ORDER = ["MAS", "CALC", "DS", "4BR T01", "4BR T02", "5BR T03", "5BR T04", "Hall", "Changing Rm", "Gym"]
+VILLA = {"PQN", "MAS", "CALC", "DS", "4BR T01", "4BR T02", "5BR T03", "5BR T04"}
 
 W, H = A4
 MARGIN = 14 * mm
@@ -63,6 +63,8 @@ def short_loc(h):
         return "PQN"
     if "(MAS)" in u or u.startswith("MATERIAL"):
         return "MAS"
+    if "(CAL)" in u or u.startswith("STRUCTURAL CALC"):
+        return "CALC"
     if "(DS)" in u or u.startswith("DOCUMENT"):
         return "DS"
     m = re.search(r"([45])\s*BR\s*TYPE\s*0?(\d)", u)
@@ -152,7 +154,7 @@ def P(txt, st):
     return Paragraph(txt, st)
 
 
-def bar(n, tot, w=60, h=7):
+def bar(n, tot, w=44, h=7):
     d = Drawing(w, h)
     x = 0
     for k in ("ok", "re", "ur", "ns"):
@@ -211,10 +213,10 @@ def attachment(n, t, raw, ss, aw, lab):
     sl = ParagraphStyle("asl", fontName="Helvetica-Bold", fontSize=8, textColor=NAVY, spaceBefore=3, spaceAfter=2)
     allb = [[k for k in range(2, len(rows[h]), 4) if str(rows[h][k]).strip()] for _l, h in secs]
     nbmax = max(len(x) for x in allb)
-    item_w = 104 if nbmax >= 5 else 200
+    item_w = 88 if nbmax >= 9 else 104 if nbmax >= 5 else 200
     bw = min((aw - 14 - item_w) / nbmax, 150)
-    sub_w = [bw * 0.41, bw * 0.15, bw * 0.10, bw * 0.34]
-    rf = 5.6 if bw >= 90 else 5.0
+    sub_w = [bw * f for f in ((0.45, 0.13, 0.09, 0.33) if nbmax >= 9 else (0.41, 0.15, 0.10, 0.34))]
+    rf = 5.6 if bw >= 90 else 5.0 if nbmax < 9 else 4.7
     for (slab, h), blocks in zip(secs, allb):
         hdr = rows[h]
         if slab and len(secs) > 1:
@@ -234,7 +236,7 @@ def attachment(n, t, raw, ss, aw, lab):
         for j, k in enumerate(blocks):
             c0 = 2 + 4 * j
             nm = short_loc(hdr[k])
-            nm = {"MAS": "MATERIAL (MAS)", "DS": "DOCUMENT (DS)", "PQN": "PRE-QUALIFICATION (PQN)"}.get(nm, "SD – " + nm.upper())
+            nm = {"MAS": "MATERIAL (MAS)", "DS": "DOCUMENT (DS)", "CALC": "STRUCTURAL CALC. (CAL)", "PQN": "PRE-QUALIFICATION (PQN)"}.get(nm, "SD – " + nm.upper())
             r0 += [Paragraph(nm, hc), "", "", ""]
             r1 += ["REF.", "REV", "ST", "DATE"]
             st.append(("SPAN", (c0, 0), (c0 + 3, 0)))
@@ -385,7 +387,7 @@ def build(data, out):
                           for k in ("ok", "ur", "re", "ns"))
     p1.append(Spacer(1, 3))
     p1.append(P(leg + " &nbsp; &nbsp; – = not applicable / not in SD register. "
-                "MAS = material submittal, DS = document submittal, Hall / Changing Rm / Gym = Community Center.", ss["note"]))
+                "MAS = material submittal, CALC = structural calculation, DS = document submittal, Hall / Changing Rm / Gym = Community Center.", ss["note"]))
 
     # key points
     p1.append(P("3. Key points", ss["h1"]))
