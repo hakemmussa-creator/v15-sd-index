@@ -28,6 +28,7 @@ GROUPS = [  # (page heading, discipline codes)
     ("Interior Design", ["ID"]),
     ("Mechanical / Plumbing / HVAC", ["MEC", "HVAC", "MEP"]),
     ("Electrical", ["ELE"]),
+    ("General / HSE", ["GEN", "HSE"]),
 ]
 ITERATIONS = 150000
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -87,7 +88,7 @@ def build(titles, links):
     idx = {g["g"]: g for g in data}
     for ref, title in titles.items():
         typ, code, num = REF_RE.match(ref).groups()
-        typ = "CAL" if typ == "DS" else typ  # calculations submitted as DS (e.g. DS-STR-009) sit with the CAL refs
+        typ = "CAL" if ref.endswith("-DS-STR-009") else typ  # canopy calculation was submitted as a DS; it sits with the CAL refs
         g = idx[code_group.get(code, GROUPS[0][0])] if code in code_group else None
         if g is None:
             g = idx.setdefault("Other", {"g": "Other", "items": []})
@@ -123,6 +124,7 @@ def main():
         "MAS": sum(it["ty"] == "MAS" for it in items),
         "PQN": sum(it["ty"] == "PQN" for it in items),
         "RFI": sum(it["ty"] == "RFI" for it in items),
+        "DS": sum(it["ty"] == "DS" for it in items),
         "CAL": sum(it["ty"] == "CAL" for it in items),
         "links": sum(bool(it["u"]) for it in items),
         "missing_links": [it["r"] for it in items if not it["u"]],
