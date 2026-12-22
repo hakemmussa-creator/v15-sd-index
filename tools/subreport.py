@@ -35,8 +35,8 @@ C = {"ok": ("#C6EFCE", "#006100"), "re": ("#FFC7CE", "#9C0006"),
      "ur": ("#FFEB9C", "#9C5700"), "ns": ("#E7E6E6", "#595959"), "na": ("#FFFFFF", "#A6A6A6")}
 LBL = {"ok": "Approved (A/B)", "re": "Resubmit (C/D/F)", "ur": "Under review", "ns": "Not submitted"}
 NS, NA, NIR = "NOT SUBMITTED", "N/A", "NOT IN REGISTER"
-LOC_ORDER = ["MAS", "CALC", "DS", "4BR T01", "4BR T02", "5BR T03", "5BR T04", "Hall", "Changing Rm", "Gym"]
-VILLA = {"PQN", "MAS", "CALC", "DS", "4BR T01", "4BR T02", "5BR T03", "5BR T04"}
+LOC_ORDER = ["MAS", "CALC", "DS", "MST", "4BR T01", "4BR T02", "5BR T03", "5BR T04", "Hall", "Changing Rm", "Gym"]
+VILLA = {"PQN", "MAS", "CALC", "DS", "MST", "4BR T01", "4BR T02", "5BR T03", "5BR T04"}
 
 W, H = A4
 MARGIN = 14 * mm
@@ -63,6 +63,8 @@ def short_loc(h):
         return "PQN"
     if "(MAS)" in u or u.startswith("MATERIAL"):
         return "MAS"
+    if "(MST)" in u or u.startswith("METHOD ST"):
+        return "MST"
     if "(CAL)" in u or u.startswith("STRUCTURAL CALC"):
         return "CALC"
     if "(DS)" in u or u.startswith("DOCUMENT"):
@@ -238,7 +240,7 @@ def attachment(n, t, raw, ss, aw, lab):
         for j, k in enumerate(blocks):
             c0 = 2 + 4 * j
             nm = short_loc(hdr[k])
-            nm = {"MAS": "MATERIAL (MAS)", "DS": "DOCUMENT (DS)", "CALC": "STRUCTURAL CALC. (CAL)", "PQN": "PRE-QUALIFICATION (PQN)"}.get(nm, "SD – " + nm.upper())
+            nm = {"MAS": "MATERIAL (MAS)", "DS": "DOCUMENT (DS)", "MST": "METHOD STATEMENT (MST)", "CALC": "STRUCTURAL CALC. (CAL)", "PQN": "PRE-QUALIFICATION (PQN)"}.get(nm, "SD – " + nm.upper())
             r0 += [Paragraph(nm, hc), "", "", ""]
             r1 += ["REF.", "REV", "ST", "DATE"]
             st.append(("SPAN", (c0, 0), (c0 + 3, 0)))
@@ -389,7 +391,7 @@ def build(data, out):
                           for k in ("ok", "ur", "re", "ns"))
     p1.append(Spacer(1, 3))
     p1.append(P(leg + " &nbsp; &nbsp; – = not applicable / not in SD register. "
-                "MAS = material submittal, CALC = structural calculation, DS = document submittal, Hall / Changing Rm / Gym = Community Center.", ss["note"]))
+                "MAS = material submittal, CALC = structural calculation, DS = document submittal, MST = method statement, Hall / Changing Rm / Gym = Community Center.", ss["note"]))
 
     # key points
     p1.append(P("3. Key points", ss["h1"]))

@@ -69,7 +69,7 @@ def fetch_live():
 
 
 # ---------------------------------------------------------------- build
-REF_DIR = re.compile(r"^GPD-V1\d?-QTGC-(SD|MAS|PQN|RFI|CAL|DS)-[A-Z]+-\d+", re.I)
+REF_DIR = re.compile(r"^GPD-V1\d?-QTGC-(SD|MAS|PQN|RFI|CAL|DS|MST)-[A-Z]+-\d+", re.I)
 SKIP_TOP = {"IFC", "executed", "V15-KB", "old", "Job Search – Abu Dhabi", "V15 Offline Index", "Claude"}
 REV = re.compile(r"rev[\s.\-_]*(\d+)", re.I)
 RESP = re.compile(r"respon|code[\s\-_]*[A-F]\b|[\s\-]+[A-F]\s*$", re.I)
@@ -266,7 +266,7 @@ th{font-size:12px;color:var(--muted);font-weight:600}td.n{width:36px;color:var(-
 @media (max-width:700px){.cells{grid-template-columns:repeat(2,1fr)}}
 </style></head><body>
 <header><h1>V15 Offline Index</h1><div class="meta" id="meta"></div>
-<nav role="tablist"><button data-tab="sd" aria-selected="true">Shop Drawings</button><button data-tab="sub" aria-selected="false">MAS · PQN · RFI · DS · CAL</button><button data-tab="ifc" aria-selected="false">IFC</button><button data-tab="upd" aria-selected="false">Updates</button></nav></header>
+<nav role="tablist"><button data-tab="sd" aria-selected="true">Shop Drawings</button><button data-tab="sub" aria-selected="false">MAS · PQN · RFI · DS · MST · CAL</button><button data-tab="ifc" aria-selected="false">IFC</button><button data-tab="upd" aria-selected="false">Updates</button></nav></header>
 <main id="main"></main>
 <div id="panel"><div id="pbox"></div></div><div id="toast"></div>
 <script>
@@ -315,7 +315,7 @@ function viewSD(){const q=S.sd.q.toLowerCase();let n=0,h=`<div class="bar"><inpu
  return [h,n+" items"];}
 // ---------------- MAS/PQN/RFI
 function viewSub(){const q=S.sub.q.toLowerCase();let n=0,h=`<div class="bar"><input type="search" id="q" placeholder="Search title or ref" value="${esc(S.sub.q)}">`+
- ["MAS","PQN","RFI","DS","CAL"].map(t=>`<button class="chip" data-ty="${t}" aria-pressed="${S.sub.ty===t}">${t}</button>`).join("")+`<span class="count" id="cnt"></span></div>`;
+ ["MAS","PQN","RFI","DS","MST","CAL"].map(t=>`<button class="chip" data-ty="${t}" aria-pressed="${S.sub.ty===t}">${t}</button>`).join("")+`<span class="count" id="cnt"></span></div>`;
  for(const g of D.sub){let rows="";for(const it of g.items){if(S.sub.ty&&it.ty!==S.sub.ty)continue;
   if(q&&!(it.r+" "+it.t).toLowerCase().includes(q))continue;n++;const [cl]=st(it.rk||it.r.replace(/^GPD-V1\d?-QTGC-/,""));
   rows+=`<div class="row"><span class="r ${cl}" style="border-radius:6px;padding:1px 6px">${refLink(it.rk,it.r.replace(/^GPD-V15-QTGC-/,""),it.u)}</span><span class="t">${esc(it.t)}</span><span class="meta">${it.ty}</span></div>`;}

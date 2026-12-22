@@ -21,7 +21,7 @@ from cryptography.hazmat.primitives import hashes, padding
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
-REF_RE = re.compile(r"^GPD-V1?5?-QTGC-(MAS|PQN|RFI|CAL|DS)-([A-Z]+)-(\d+)$")  # RFI added 11 Oct 2026 (one RFI ref is typed GPD-V1- in Unifier)
+REF_RE = re.compile(r"^GPD-V1?5?-QTGC-(MAS|PQN|RFI|CAL|DS|MST)-([A-Z]+)-(\d+)$")  # RFI added 11 Oct 2026 (one RFI ref is typed GPD-V1- in Unifier)
 GROUPS = [  # (page heading, discipline codes)
     ("Architectural", ["ARC"]),
     ("Structural", ["STR"]),
@@ -124,6 +124,7 @@ def main():
         "MAS": sum(it["ty"] == "MAS" for it in items),
         "PQN": sum(it["ty"] == "PQN" for it in items),
         "RFI": sum(it["ty"] == "RFI" for it in items),
+        "MST": sum(it["ty"] == "MST" for it in items),
         "DS": sum(it["ty"] == "DS" for it in items),
         "CAL": sum(it["ty"] == "CAL" for it in items),
         "links": sum(bool(it["u"]) for it in items),

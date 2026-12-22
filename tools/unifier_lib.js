@@ -22,8 +22,9 @@
   const CALC = /^GPD-V15-QTGC-CAL-STR-(00[2-7]|011)$/;
   // document submittals (DS): the 60 refs he listed on 22 Dec 2026 + any newer ARC / ID / STR number; other DS refs (HSE, GEN, ELE ...) are out of scope
   const DSL = new Set('ELE-011 MEC-005 HSE-001 GEN-003 GEN-008 GEN-014 GEN-020 GEN-025 GEN-026 GEN-027 GEN-028 GEN-031 GEN-044 MEP-001 MEP-002 MEP-003 MEP-005'.split(' '));
+  const MST = /^GPD-V15-QTGC-MST-(ARC|ID|STR)-\d+$/;  // method statements (added 22 Dec 2026)
   const inDS = r => { const m = r.match(/^GPD-V15-QTGC-DS-(([A-Z]+)-\d+)$/); return !!m && (DSL.has(m[1]) || (/^(ARC|ID|STR)$/.test(m[2]) && m[1] !== 'ARC-021')); };
-  const inScope = r => /^GPD-V15-QTGC-(PQN-|MAS-|SD-(ARC|ID|STR|RCP|EL)-)/.test(r) || CALC.test(r) || inDS(r);
+  const inScope = r => /^GPD-V15-QTGC-(PQN-|MAS-|SD-(ARC|ID|STR|RCP|EL)-)/.test(r) || CALC.test(r) || inDS(r) || MST.test(r);
   const key = r => r.replace(/^GPD-V1?5?-QTGC-/, '');
   const ref0 = x => (x.ugenReferenceNoTB128 || '').trim();
   const rn = s => +((String(s || '').match(/\d+/) || [0])[0]);
@@ -35,9 +36,9 @@
   const szB = s => { const m = String(s || '').match(/([\d.]+)\s*(KB|MB|GB|B)?/i); if (!m) return 0; const v = +m[1], u = (m[2] || 'B').toUpperCase(); return u === 'GB' ? v * 1073741824 : u === 'MB' ? v * 1048576 : u === 'KB' ? v * 1024 : v; };
   const okSize = (a, b) => !b || Math.abs(a - b) <= Math.max(b * 0.01, 2048);
   const MEAN = { C: 'C – Not approved, resubmit', D: 'D – Incomplete, resubmit', F: 'F – Approved w/ comments, resubmit', W: 'Awaiting consultant response', RC: 'C – RFI response not accepted', RS: 'Resubmitted – under review', CL: 'Closed – approved' };
-  const cleanT = t => String(t || '').replace(/^\s*(SHOP DRAWING FOR|MATERIAL SUBMITTAL FOR|DOCUMENT SUBMITTAL FOR|PRE[ -]?QUALIFICATION FOR)\s*/i, '').replace(/\s+/g, ' ').trim();
+  const cleanT = t => String(t || '').replace(/^\s*(SHOP DRAWING FOR|MATERIAL SUBMITTAL FOR|DOCUMENT SUBMITTAL FOR|METHOD (?:OF )?STATEMENT FOR|PRE[ -]?QUALIFICATION FOR)\s*/i, '').replace(/\s+/g, ' ').trim();
   const logOf = k => k.startsWith('SD-') ? 'SD' : k.split('-')[0];
-  const V = { ver: '2026-12-22b' };
+  const V = { ver: '2026-12-22c' };
 
   V.init = async function () {
     for (let i = 0; i < 12; i++) {
@@ -136,7 +137,7 @@
     }
     // 6) Rejected Tracker operations
     const open = {};
-    for (const [r, x] of Object.entries(LS)) { if (CALC.test(r) || inDS(r)) continue; const c = subL(x); if ('CDF'.includes(c)) open[r] = { code: c, x, log: logOf(key(r)) }; }
+    for (const [r, x] of Object.entries(LS)) { if (CALC.test(r) || inDS(r) || MST.test(r)) continue; const c = subL(x); if ('CDF'.includes(c)) open[r] = { code: c, x, log: logOf(key(r)) }; }
     for (const [r, x] of Object.entries(LR)) { const w = RW[r]; const has = M[key(r)][0] === 'R'; if (!has) open[r] = { code: 'W', x, log: 'RFI' }; else if (w && rfiC(w)) open[r] = { code: 'C', x, log: 'RFI' }; }
     const trk = [], T2 = Object.assign({}, TRK);
     const rowOf = (r, o) => { const x = o.x; return { log: { SD: 'SD (Drawing)' }[o.log] || o.log, ref: r, disc: x.ugenDiscipline || '', title: o.log === 'RFI' ? (String(x.site_inst_subj || '').trim() || 'RFI – no subject entered in Unifier') : cleanT(x.record_title), rev: x.uuu_revision_no, code: o.code, status: o.log === 'RFI' && o.code === 'C' ? MEAN.RC : MEAN[o.code], by: (x.employer_status && L(x.employer_status)) ? 'Employer (ER)' : 'Consultant', sub: day(x.uuu_creation_date) }; };
