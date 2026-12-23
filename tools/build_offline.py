@@ -297,13 +297,32 @@ function refLink(k,label,drive){const r=k&&D.refs[k];const [cl,c]=st(k||"");
  const o=r.o?url(r.o):url(r.d);
  return `<a class="ref" href="${o}" target="_blank" title="${esc(r.o?r.o.split("/").pop():"Open folder")}">${esc(label)}</a>${c?`<span class="badge ${cl}">${esc(c)}</span>`:""}`+
  `<button class="ib" data-panel="${k}" title="All files / copy path">⋯</button>`+(r.o?`<button class="ib" data-copy="${esc(winPath(r.o))}" title="Copy file path">📋</button>`:"");}
+/* V15 search: any word order, part-words, ref numbers with or without dashes/zeros, typo fallback */
+const SEARCH = (() => {
+  const TY = {MAS:"material submittal materials", PQN:"prequalification pre qualification", RFI:"request for information", DS:"document submittal data sheet sample", MST:"method statement", CAL:"structural calculation calculations", SD:"shop drawing drawings"};
+  const AL = {aluminum:"aluminium", color:"colour", gray:"grey", fiber:"fibre", center:"centre"}, BK = {};
+  Object.keys(AL).forEach(k => BK[AL[k]] = k);
+  const norm = s => String(s).toLowerCase().replace(/([a-z])(?=[0-9])/g, "$1 ").replace(/([0-9])(?=[a-z])/g, "$1 ").replace(/[^a-z0-9\u0600-\u06ff]+/g, " ").replace(/(^| )0+(?=[0-9])/g, "$1").trim();
+  const memo = new Map();
+  const prep = s => { let h = memo.get(s); if (!h) { const n = norm(s); h = {s:" " + n + " ", c:n.replace(/ /g, ""), w:[...new Set(n.split(" "))]}; memo.set(s, h); } return h; };
+  const lev = (a, b, m) => { let p = Array.from({length:b.length + 1}, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) { const r = [i]; let lo = i; for (let j = 1; j <= b.length; j++) { r[j] = Math.min(p[j] + 1, r[j-1] + 1, p[j-1] + (a[i-1] === b[j-1] ? 0 : 1)); if (r[j] < lo) lo = r[j]; } if (lo > m) return 9; p = r; } return p[b.length]; };
+  const has = (h, t) => h.s.includes(" " + t) || (t.length > 3 && h.s.includes(t)) || (t.length > 5 && h.c.includes(t.replace(/ /g, "")));
+  const hit = (h, t) => has(h, t) || (AL[t] && has(h, AL[t])) || (BK[t] && has(h, BK[t])) || (t.length > 4 && t.endsWith("s") && has(h, t.slice(0, -1)));
+  const near = (h, t) => { if (/[0-9 ]/.test(t) || t.length < 4) return false; const m = t.length > 6 ? 2 : 1;
+    return h.w.some(w => w[0] === t[0] && [t.length - 1, t.length, t.length + 1].some(n => n <= w.length + 1 && lev(t, w.slice(0, n), m) <= m)); };
+  const make = q => { const T = [];
+    String(q).trim().split(/\s+/).forEach(c => { const n = norm(c); if (!n) return; if (/[0-9]/.test(n)) T.push(n); else T.push(...n.split(" ")); });
+    return {on:T.length > 0, test:(s, fz) => { const h = prep(s); return T.every(t => hit(h, t) || (fz && near(h, t))); }}; };
+  return {make, type:t => t + " " + (TY[t] || ""), note:'<p class="empty" style="padding:8px 4px;text-align:left">No exact match \u2013 showing the closest results.</p>'};
+})();
 // ---------------- SD
 const S={sd:{q:"",t:-1},sub:{q:"",ty:""},ifc:{q:""},tab:"sd"};
-function viewSD(){const q=S.sd.q.toLowerCase();let n=0,h=`<div class="bar"><input type="search" id="q" placeholder="Search description or ref (e.g. ARC-019)" value="${esc(S.sd.q)}">`+
+const hayS=(it,s,g)=>it.d+" "+s.s+" "+g.g+" "+SEARCH.type("SD")+" "+it.c.map(c=>c.ref?"GPD-V15-QTGC-SD-"+c.ref:c.txt||"").join(" ")+" villa "+it.c.map((c,i)=>c.ref&&it.c.length>1?TYPES[i]:"").join(" ");
+function viewSD(){const M=SEARCH.make(S.sd.q),q=M.on,fz=q&&!D.sd.some(g=>g.subs.some(s=>s.items.some(it=>M.test(hayS(it,s,g)))));let n=0,h=`<div class="bar"><input type="search" id="q" placeholder="Search description or ref (e.g. ARC-019)" value="${esc(S.sd.q)}">`+
  TYPES.map((t,i)=>`<button class="chip" data-t="${i}" aria-pressed="${S.sd.t===i}">${t}</button>`).join("")+`<span class="count" id="cnt"></span></div>`;
  for(const g of D.sd){let gb="";for(const s of g.subs){let rows="";for(const it of s.items){
-  const hay=(it.d+" "+s.s+" "+g.g+" "+it.c.map(c=>c.ref?c.ref+" SD-"+c.ref:c.txt||"").join(" ")).toLowerCase();
-  if(q&&!hay.includes(q))continue;
+  if(q&&!M.test(hayS(it,s,g),fz))continue;
   const one=it.c.length===1;const cells=it.c.map((c,i)=>{if(!one&&S.sd.t>=0&&i!==S.sd.t)return"";
    const ty=one?"All types":TYPES[i];
    if(c.ref){const k=c.rk;const [cl]=st("SD-"+c.ref);return `<div class="c ${cl}"><span class="ty">${ty}</span>${refLink(k,c.ref,c.url)}</div>`;}
@@ -312,25 +331,28 @@ function viewSD(){const q=S.sd.q.toLowerCase();let n=0,h=`<div class="bar"><inpu
   n++;rows+=`<tr><td class="n">${it.n}</td><td>${esc(it.d)}<div class="cells${one||S.sd.t>=0?" one":""}" style="margin-top:4px">${cells}</div></td></tr>`;}
   if(rows)gb+=`<div class="sub">${esc(s.s)}</div><table>${rows}</table>`;}
   if(gb)h+=`<details class="g" ${q||S.sd.t>=0?"open":""} open><summary>${esc(g.g)}</summary>${gb}</details>`;}
- return [h,n+" items"];}
+ if(!n)h+='<p class="meta">No match.</p>';
+ return [h,n+" items"+(fz&&n?" · closest matches":"")];}
 // ---------------- MAS/PQN/RFI
-function viewSub(){const q=S.sub.q.toLowerCase();let n=0,h=`<div class="bar"><input type="search" id="q" placeholder="Search title or ref" value="${esc(S.sub.q)}">`+
+const hayM=(it,g)=>it.r+" "+it.t+" "+g.g+" "+SEARCH.type(it.ty);
+function viewSub(){const M=SEARCH.make(S.sub.q),q=M.on,fz=q&&!D.sub.some(g=>g.items.some(it=>(!S.sub.ty||it.ty===S.sub.ty)&&M.test(hayM(it,g))));let n=0,h=`<div class="bar"><input type="search" id="q" placeholder="Search title or ref" value="${esc(S.sub.q)}">`+
  ["MAS","PQN","RFI","DS","MST","CAL"].map(t=>`<button class="chip" data-ty="${t}" aria-pressed="${S.sub.ty===t}">${t}</button>`).join("")+`<span class="count" id="cnt"></span></div>`;
  for(const g of D.sub){let rows="";for(const it of g.items){if(S.sub.ty&&it.ty!==S.sub.ty)continue;
-  if(q&&!(it.r+" "+it.t).toLowerCase().includes(q))continue;n++;const [cl]=st(it.rk||it.r.replace(/^GPD-V1\d?-QTGC-/,""));
+  if(q&&!M.test(hayM(it,g),fz))continue;n++;const [cl]=st(it.rk||it.r.replace(/^GPD-V1\d?-QTGC-/,""));
   rows+=`<div class="row"><span class="r ${cl}" style="border-radius:6px;padding:1px 6px">${refLink(it.rk,it.r.replace(/^GPD-V15-QTGC-/,""),it.u)}</span><span class="t">${esc(it.t)}</span><span class="meta">${it.ty}</span></div>`;}
   if(rows)h+=`<details class="g" open><summary>${esc(g.g)}</summary>${rows}</details>`;}
- return [h,n+" refs"];}
+ if(!n)h+='<p class="meta">No match.</p>';
+ return [h,n+" refs"+(fz&&n?" · closest matches":"")];}
 // ---------------- IFC
 function cntF(n){return (n.f||[]).length+(n.d||[]).reduce((a,d)=>a+cntF(d),0);}
-function viewIFC(){const q=S.ifc.q.toLowerCase();let n=0;
- function node(x,depth){let fs="";for(const f of x.f||[]){if(q&&!f.t.toLowerCase().includes(q))continue;n++;
+function viewIFC(){const M=SEARCH.make(S.ifc.q),q=M.on;let n=0,fz=false;
+ function node(x,depth,path=""){let fs="";for(const f of x.f||[]){if(q&&!M.test(f.t+" "+path,fz))continue;n++;
    fs+=`<div class="tf"><span class="t">${esc(f.t)}</span>`+Object.entries(f.x).map(([e,v])=>v.p?`<a class="x" href="${url(v.p)}" target="_blank">${e.toUpperCase()}</a><button class="ib" data-copy="${esc(winPath(v.p))}" title="Copy path">📋</button>`:`<span class="x miss" title="Not in mirror">${e.toUpperCase()}</span>`).join("")+`</div>`;}
-  let ds="";for(const d of x.d||[]){const c=node(d,depth+1);if(c)ds+=c;}
+  let ds="";for(const d of x.d||[]){const c=node(d,depth+1,path+" "+d.n);if(c)ds+=c;}
   if(!fs&&!ds)return"";if(depth===0)return ds+fs;
   return `<details ${q?"open":""}><summary>${esc(x.n)} <span class="cnt">(${cntF(x)})</span></summary>${ds}${fs}</details>`;}
- const body=node(D.ifc,0);
- return [`<div class="bar"><input type="search" id="q" placeholder="Search drawing number or title" value="${esc(S.ifc.q)}"><span class="count" id="cnt"></span></div><div class="tree g" style="padding:8px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px">${body||'<span class="meta">No match.</span>'}</div>`,n+" files"];}
+ let body=node(D.ifc,0);if(q&&!n){fz=true;body=node(D.ifc,0);}
+ return [`<div class="bar"><input type="search" id="q" placeholder="Search drawing number or title" value="${esc(S.ifc.q)}"><span class="count" id="cnt"></span></div><div class="tree g" style="padding:8px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px">${body||'<span class="meta">No match.</span>'}</div>`,n+" files"+(fz&&n?" · closest matches":"")];}
 // ---------------- Updates
 function viewUpd(){const days={};for(const [src,l] of Object.entries(D.upd))for(const d of l){(days[d.d]=days[d.d]||{label:d.label,items:[]}).items.push(...d.items);}
  let h="",n=0;for(const k of Object.keys(days).sort().reverse()){const d=days[k];n+=d.items.length;
